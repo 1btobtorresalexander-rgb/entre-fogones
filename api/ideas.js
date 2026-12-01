@@ -54,7 +54,10 @@ module.exports = async function handler(req, res) {
         "Busca variedad auténtica: cada receta debe tener una preparación o resultado claramente diferente; no repitas el mismo plato cambiando el nombre. " +
         "No es obligatorio utilizar todos los ingredientes en cada receta. Si la persona escribe alternativas como 'atún o salchicha', trátalas como opciones distintas y no las mezcles obligatoriamente. " +
         "Respeta el tiempo máximo incluyendo preparación y cocción. Respeta el método elegido como método principal; no propongas horno ni otro aparato no solicitado. " +
-        "Da cantidades realistas para una persona y pasos concretos, ordenados y fáciles de seguir. " +
+        "Da cantidades exactas y realistas para una persona en cada ingrediente (por ejemplo: 120 g de arroz, 1 huevo, 1 cucharada de aceite). No escribas ingredientes sin cantidad salvo agua, sal o especias al gusto. " +
+        "Ordena la receta siempre en este formato: ingredientes con cantidades, preparación numerada y consejos breves si aportan valor. " +
+        "Cada paso debe describir una acción concreta, incluir tiempos aproximados cuando sea útil y respetar el método de cocción elegido. " +
+        "No mezcles extras opcionales con los ingredientes disponibles: mantenlos separados. " +
         "El coste debe ser una estimación prudente por ración, o indica 'No disponible' si no puedes estimarlo con sentido. " +
         "Prioriza el menor coste si esa opción está activada. No inventes información nutricional. " +
         "Devuelve exclusivamente los datos solicitados en el formato estructurado, sin Markdown ni texto fuera del objeto.",
