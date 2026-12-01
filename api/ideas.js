@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const allowedMethods = ["sartén", "freidora de aire", "microondas"];
+  const allowedMethods = ["sartén", "freidora de aire", "microondas", "olla o cazuela"];
   const cookingMethod = allowedMethods.includes(method) ? method : "sartén";
 
   try {
