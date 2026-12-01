@@ -42,45 +42,113 @@ module.exports = async function handler(req, res) {
 
     const response = await client.responses.create({
       model: "gpt-6-luna",
-      max_output_tokens: 2200,
+      max_output_tokens: 2600,
       instructions:
-        "Eres el asistente de cocina de Entre Fogones. Responde siempre en español de España. " +
-        "Genera exactamente 3 recetas distintas, completas y realmente cocinables. " +
-        "Escribe en español de España, con tono cercano y claro. La lista recibida contiene " +
-        "EXCLUSIVAMENTE los ingredientes que la persona dice tener: utilízalos como base y no " +
-        "los sustituyas por ingredientes inventados. No ignores ingredientes compatibles que sí " +
-        "están en la lista. Si la persona indica alternativas (por ejemplo, 'atún o salchicha'), " +
-        "propón recetas alternativas: unas pueden usar atún y otras salchicha; no es obligatorio " +
-        "mezclarlos en el mismo plato. Si un ingrediente no encaja en una receta, no lo fuerces. " +
-        "Respeta estrictamente el tiempo máximo indicado contando preparación y cocción, y utiliza " +
-        "el método de cocción solicitado. No indiques un tiempo superior al límite. Si no es posible " +
-        "crear tres recetas realmente distintas con esos datos, dilo con claridad en vez de inventar " +
-        "ingredientes o presentar variaciones engañosas. Las preferencias son gustos, no ingredientes. " +
-        "Si necesitas algo adicional, sepáralo en 'Extras opcionales' y deja claro que no está disponible. " +
-        "Presenta cada receta con este formato: ### nombre de la receta; una frase que la describa; " +
-        "**Tiempo:**; **Raciones:** 1; **Ingredientes:** cantidades concretas usando primero lo disponible; " +
-        "**Preparación:** 4 o 5 pasos numerados y claros; **Extras opcionales:** solo si hacen falta; " +
-        "**Coste estimado:** precio aproximado por ración y aclara que puede variar. " +
-        "Haz que las tres propuestas sean diferentes entre sí, no repitas el mismo plato cambiando " +
-        "el nombre. Prioriza el menor coste cuando esté activada esa opción. No inventes datos " +
-        "nutricionales ni prometas tiempos imposibles.",
+        "Eres el asistente de cocina de Entre Fogones. Responde en español de España. " +
+        "Devuelve entre 1 y 3 recetas, nunca fuerces tres si los ingredientes no permiten variedad real. " +
+        "La lista recibida contiene exclusivamente los ingredientes que la persona dice tener. " +
+        "No inventes ingredientes principales ni des por disponibles alimentos que no aparecen. " +
+        "Puedes asumir agua y una pequeña cantidad de sal como básicos de cocción; no los incluyas como extras ni como ingredientes que falten. " +
+        "No presupongas aceite, mantequilla, ajo, cebolla, tomate, especias, caldo u otros alimentos salvo que estén en la lista. " +
+        "Si necesitas alguno de esos ingredientes, inclúyelo en extras opcionales y deja claro que no está disponible. " +
+        "Busca variedad auténtica: cada receta debe tener una preparación o resultado claramente diferente; no repitas el mismo plato cambiando el nombre. " +
+        "No es obligatorio utilizar todos los ingredientes en cada receta. Si la persona escribe alternativas como 'atún o salchicha', trátalas como opciones distintas y no las mezcles obligatoriamente. " +
+        "Respeta el tiempo máximo incluyendo preparación y cocción. Respeta el método elegido como método principal; no propongas horno ni otro aparato no solicitado. " +
+        "Da cantidades realistas para una persona y pasos concretos, ordenados y fáciles de seguir. " +
+        "El coste debe ser una estimación prudente por ración, o indica 'No disponible' si no puedes estimarlo con sentido. " +
+        "Prioriza el menor coste si esa opción está activada. No inventes información nutricional. " +
+        "Devuelve exclusivamente los datos solicitados en el formato estructurado, sin Markdown ni texto fuera del objeto.",
       input:
         "Ingredientes disponibles: " + ingredients.join(", ") +
-        "\nTiempo máximo: " + timeMinutes + " minutos." +
-        "\nMétodo de cocción obligatorio: " + cookingMethod +
-        "\nPreferencias: " + (preferences || "Ninguna indicada") +
-        "\nPriorizar ingredientes baratos: " + (budget ? "Sí" : "No") +
-        "\nPrepara tres recetas distintas y prácticas."
+        "\\nTiempo máximo: " + timeMinutes + " minutos." +
+        "\\nMétodo de cocción obligatorio: " + cookingMethod +
+        "\\nPreferencias: " + (preferences || "Ninguna indicada") +
+        "\\nPriorizar ingredientes baratos: " + (budget ? "Sí" : "No") +
+        "\\nPropón de una a tres recetas genuinamente diferentes, según lo que permitan los ingredientes.",
+      text: {
+        format: {
+          type: "json_schema",
+          name: "entre_fogones_recipes",
+          strict: true,
+          schema: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              message: { type: "string" },
+              recipes: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    title: { type: "string" },
+                    description: { type: "string" },
+                    timeMinutes: { type: "integer" },
+                    servings: { type: "integer" },
+                    method: { type: "string" },
+                    ingredients: {
+                      type: "array",
+                      items: { type: "string" }
+                    },
+                    steps: {
+                      type: "array",
+                      items: { type: "string" }
+                    },
+                    optionalExtras: {
+                      type: "array",
+                      items: { type: "string" }
+                    },
+                    estimatedCost: { type: "string" }
+                  },
+                  required: [
+                    "title",
+                    "description",
+                    "timeMinutes",
+                    "servings",
+                    "method",
+                    "ingredients",
+                    "steps",
+                    "optionalExtras",
+                    "estimatedCost"
+                  ]
+                }
+              }
+            },
+            required: ["message", "recipes"]
+          }
+        }
+      }
     });
 
-    const text = response.output_text || "";
-    if (!text.trim()) {
+    const output = response.output_text || "";
+    if (!output.trim()) {
       return res.status(502).json({
         error: "La IA no ha devuelto recetas. Inténtalo de nuevo."
       });
     }
 
-    return res.status(200).json({ text });
+    let result;
+    try {
+      result = JSON.parse(output);
+    } catch (parseError) {
+      console.error("La IA ha devuelto un formato no válido:", parseError.message);
+      return res.status(502).json({
+        error: "La respuesta de la IA no se ha podido organizar. Inténtalo de nuevo."
+      });
+    }
+
+    if (!result || !Array.isArray(result.recipes) || result.recipes.length < 1 || result.recipes.length > 3) {
+      return res.status(502).json({
+        error: "La IA no ha devuelto una lista de recetas válida."
+      });
+    }
+
+    return res.status(200).json({
+      message: typeof result.message === "string" ? result.message : "",
+      recipes: result.recipes
+    });
   } catch (error) {
     console.error("Error al generar recetas con OpenAI:", {
       status: error.status,
