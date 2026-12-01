@@ -60,11 +60,11 @@ module.exports = async function handler(req, res) {
         "Devuelve exclusivamente los datos solicitados en el formato estructurado, sin Markdown ni texto fuera del objeto.",
       input:
         "Ingredientes disponibles: " + ingredients.join(", ") +
-        "\\nTiempo máximo: " + timeMinutes + " minutos." +
-        "\\nMétodo de cocción obligatorio: " + cookingMethod +
-        "\\nPreferencias: " + (preferences || "Ninguna indicada") +
-        "\\nPriorizar ingredientes baratos: " + (budget ? "Sí" : "No") +
-        "\\nPropón de una a tres recetas genuinamente diferentes, según lo que permitan los ingredientes.",
+        "\nTiempo máximo: " + timeMinutes + " minutos." +
+        "\nMétodo de cocción obligatorio: " + cookingMethod +
+        "\nPreferencias: " + (preferences || "Ninguna indicada") +
+        "\nPriorizar ingredientes baratos: " + (budget ? "Sí" : "No") +
+        "\nPropón de una a tres recetas genuinamente diferentes, según lo que permitan los ingredientes.",
       text: {
         format: {
           type: "json_schema",
