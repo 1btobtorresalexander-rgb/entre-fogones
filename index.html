@@ -49,7 +49,7 @@
 </head>
  
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
   const button = document.getElementById('generate-ideas');
   if (!button) return;
 
@@ -106,7 +106,7 @@
       button.textContent = 'Crear ideas ↗';
     }
   };
-})();
+});
 </script>
 
 <body><div id="app">
@@ -139,7 +139,7 @@
 <div class="field-label">¿CUÁNTO TIEMPO TIENES?</div><div class="time-options" id="time-options"><button class="time-btn" data-time="10">10 min</button><button class="time-btn active" data-time="20">20 min</button><button class="time-btn" data-time="30">30 min</button><button class="time-btn" data-time="60">+1 h</button></div>
 <div class="field-label">¿CÓMO VAS A COCINAR?</div><div class="method-options" id="method-options"><button class="method-btn active" data-method="sartén"><span class="emoji">🍳</span>Sartén</button><button class="method-btn" data-method="freidora de aire"><span class="emoji">🍟</span>Freidora aire</button><button class="method-btn" data-method="microondas"><span class="emoji">♨️</span>Microondas</button></div>
 <button class="find-btn" id="find-recipes">Encuentra mi receta <span>↗</span></button></aside>
-<section class="results"><div class="results-head"><div><div class="eyebrow">Inspiración para hoy</div><h2>Ideas para ponerse manos a la obra</h2><p id="result-subtitle">Recetas sencillas para tu día a día.</p></div><div class="count" id="recipe-count">3 IDEAS</div></div><div class="mode-switch" role="tablist" aria-label="Tipo de recetas"><button class="mode-tab active" id="catalog-tab" role="tab" aria-selected="true">▦ Catálogo</button><button class="mode-tab" id="ai-tab" role="tab" aria-selected="false">✦ Ideas a medida</button></div><div id="ai-panel" class="ai-panel" hidden><div class="ai-heading"><div><strong>Tu receta, tus ingredientes</strong><p>Cuéntanos qué te apetece y generaremos una propuesta orientativa a partir de lo que has marcado.</p></div><span class="ai-spark">✦</span></div><label class="field-label" for="ai-prompt">¿Alguna preferencia? <span>Opcional</span></label><textarea id="ai-prompt" placeholder="Ej. algo crujiente, con mucha proteína, sin queso…" maxlength="240"></textarea><div class="ai-actions"><label class="budget-check"><input type="checkbox" id="budget-mode" checked> Priorizar ingredientes baratos</label><button class="generate-btn" id="generate-ideas">Crear ideas ↗</button></div><div id="ai-results" aria-live="polite"></div><p class="ai-note">Prototipo: las propuestas se crean con reglas locales, no con un servicio de IA conectado. La generación con IA real requerirá integrar una API.</p></div><div class="recipe-list" id="recipe-list"></div><div class="footnote">Las recetas son sugerencias orientativas. Comprueba que los alimentos estén en buen estado y que los ingredientes se cocinen completamente.</div></section></main>
+<section class="results"><div class="results-head"><div><div class="eyebrow">Inspiración para hoy</div><h2>Ideas para ponerse manos a la obra</h2><p id="result-subtitle">Recetas sencillas para tu día a día.</p></div><div class="count" id="recipe-count">3 IDEAS</div></div><div class="mode-switch" role="tablist" aria-label="Tipo de recetas"><button class="mode-tab active" id="catalog-tab" role="tab" aria-selected="true">▦ Catálogo</button><button class="mode-tab" id="ai-tab" role="tab" aria-selected="false">✦ Ideas a medida</button></div><div id="ai-panel" class="ai-panel" hidden><div class="ai-heading"><div><strong>Tu receta, tus ingredientes</strong><p>Cuéntanos qué te apetece y generaremos una propuesta orientativa a partir de lo que has marcado.</p></div><span class="ai-spark">✦</span></div><label class="field-label" for="ai-prompt">¿Alguna preferencia? <span>Opcional</span></label><textarea id="ai-prompt" placeholder="Ej. algo crujiente, con mucha proteína, sin queso…" maxlength="240"></textarea><div class="ai-actions"><label class="budget-check"><input type="checkbox" id="budget-mode" checked> Priorizar ingredientes baratos</label><button class="generate-btn" id="generate-ideas">Crear ideas ↗</button></div><div id="ai-results" aria-live="polite"></div><p class="ai-note">La IA crea propuestas a medida con los ingredientes, el tiempo y el método que has elegido. La generación utiliza la API de OpenAI y puede tener un pequeño coste por uso.</p></div><div class="recipe-list" id="recipe-list"></div><div class="footnote">Las recetas son sugerencias orientativas. Comprueba que los alimentos estén en buen estado y que los ingredientes se cocinen completamente.</div></section></main>
 <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal"><div class="modal-head"><div><div class="eyebrow">A cocinar se ha dicho</div><h2 id="modal-title">Tu receta</h2></div><button class="close" id="close-modal" aria-label="Cerrar">×</button></div><div id="modal-content"></div><button class="find-btn" id="modal-done">¡A cocinar! ✨</button></div></div>
 </div>
 <script>
