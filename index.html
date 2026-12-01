@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', function () {
     out.replaceChildren(makeElement('p', 'ai-loading', 'Preparando tus recetas…'));
 
     const payload = {
-      ingredients: ingredientsText.split(/[,;\\n]+/).map(item => item.trim()).filter(Boolean),
+      ingredients: ingredientsText.split(/[,;\n]+/).map(item => item.trim()).filter(Boolean),
       timeMinutes: Number(document.getElementById('ai-time').value),
       method: document.getElementById('ai-method').value,
       preferences: document.getElementById('ai-prompt').value.trim(),
