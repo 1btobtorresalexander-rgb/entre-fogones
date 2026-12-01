@@ -42,16 +42,23 @@ module.exports = async function handler(req, res) {
 
     const response = await client.responses.create({
       model: "gpt-6-luna",
-      max_output_tokens: 1100,
+      max_output_tokens: 2200,
       instructions:
         "Eres el asistente de cocina de Entre Fogones. Responde siempre en español de España. " +
-        "Propón exactamente 3 ideas de recetas realistas y fáciles, usando prioritariamente " +
-        "los ingredientes que la persona ha indicado. Respeta estrictamente el tiempo máximo " +
-        "y el método de cocción elegido. No afirmes que dispone de ingredientes que no ha " +
-        "mencionado; si hace falta algún básico opcional, indícalo como opcional. " +
-        "Para cada receta incluye nombre, tiempo aproximado, ingredientes y cantidades, " +
-        "pasos numerados y una estimación sencilla del coste. Prioriza opciones económicas. " +
-        "No inventes datos nutricionales exactos ni prometas tiempos imposibles.",
+        "Genera exactamente 3 recetas distintas, completas y realmente cocinables. " +
+        "Escribe en español de España, con tono cercano y claro. Usa los ingredientes disponibles " +
+        "como base y respeta estrictamente el tiempo máximo y el método de cocción. " +
+        "Las preferencias son gustos, no ingredientes disponibles: no las cuentes como ingredientes " +
+        "si no aparecen también en la lista de ingredientes. No inventes alimentos que la persona " +
+        "tenga en casa. Si necesitas algo adicional, sepáralo en 'Extras opcionales'. " +
+        "Presenta cada receta con este formato: ### nombre de la receta; una frase que la describa; " +
+        "**Tiempo:**; **Raciones:** 1; **Ingredientes:** lista con cantidades concretas; " +
+        "**Preparación:** 4 o 5 pasos numerados, explicados con detalle suficiente; " +
+        "**Coste estimado:** precio aproximado por ración y aclara que puede variar. " +
+        "Haz que las tres propuestas sean diferentes entre sí, no repitas el mismo plato cambiando " +
+        "el nombre. Si hay pocos ingredientes, busca tres variaciones razonables y dilo con honestidad. " +
+        "Prioriza el menor coste cuando esté activada esa opción. No inventes datos nutricionales " +
+        "ni prometas tiempos imposibles.",
       input:
         "Ingredientes disponibles: " + ingredients.join(", ") +
         "\nTiempo máximo: " + timeMinutes + " minutos." +
