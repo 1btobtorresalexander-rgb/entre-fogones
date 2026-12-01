@@ -298,10 +298,34 @@ document.addEventListener('DOMContentLoaded',function(){
  $('plan-date').value=today();
  $('planner-form').addEventListener('submit',e=>{e.preventDefault();plans.push({date:$('plan-date').value,meal:$('plan-meal').value,recipe:$('plan-recipe').value,eaten:false});save();renderPlans();$('plan-date').value=today();alert('Comida añadida al calendario.')});
  document.querySelectorAll('.tools-nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tools-nav button').forEach(x=>x.classList.toggle('active',x===b));const target=b.dataset.tool;if(target==='shopping')$('shopping-panel').scrollIntoView({behavior:'smooth',block:'center'});else if(target==='calendar')$('calendar-panel').scrollIntoView({behavior:'smooth',block:'center'});else if(target==='favorites')$('favorites-panel').scrollIntoView({behavior:'smooth',block:'center'});else document.querySelector('.main').scrollIntoView({behavior:'smooth'})}));
+ function showFavoriteRecipe(recipe){
+  const backdrop=$('modal-backdrop'),content=$('modal-content');
+  if(!backdrop||!content)return;
+  $('modal-title').textContent=recipe.name||'Tu receta favorita';
+  content.replaceChildren();
+  const addSection=(heading,items)=>{
+   if(!Array.isArray(items)||!items.length)return;
+   const h=document.createElement('h3');h.textContent=heading;content.append(h);
+   const list=document.createElement('ul');
+   items.forEach(value=>{const li=document.createElement('li');li.textContent=typeof value==='string'?value:(value.name||value.ingredient||JSON.stringify(value));list.append(li)});
+   content.append(list);
+  };
+  if(recipe.desc){const p=document.createElement('p');p.textContent=recipe.desc;content.append(p)}
+  const meta=document.createElement('p');meta.className='favorite-recipe-meta';
+  const method=Array.isArray(recipe.method)?recipe.method.join(', '):(recipe.method||'');
+  meta.textContent=[recipe.time?recipe.time+' minutos':'',method,recipe.servings?recipe.servings+' raciones':''].filter(Boolean).join(' · ');
+  if(meta.textContent)content.append(meta);
+  addSection('Ingredientes',recipe.ingredients);
+  addSection('Ingredientes opcionales',recipe.extra||recipe.optionalExtras);
+  addSection('Preparación',recipe.steps);
+  if(recipe.tips){const h=document.createElement('h3');h.textContent='Consejos';const p=document.createElement('p');p.textContent=recipe.tips;content.append(h,p)}
+  if(!content.children.length){const p=document.createElement('p');p.textContent='Esta receta favorita no contiene el detalle completo. Puedes conservarla, pero tendrás que volver a generarla para recuperar los pasos.';content.append(p)}
+  backdrop.classList.add('open');
+ }
  function renderFavorites(){
   $('favorites-list').replaceChildren();
   if(!favorites.length){const empty=document.createElement('div');empty.className='favorite-empty';empty.textContent='Todavía no has guardado recetas. Pulsa ☆ Guardar favorita en cualquier receta.';$('favorites-list').append(empty);return}
-  favorites.forEach((recipe,index)=>{const item=document.createElement('div');item.className='favorite-item';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=recipe.name;const meta=document.createElement('small');meta.textContent=(recipe.time?recipe.time+' min · ':'')+(recipe.method||[]).join(', ');info.append(title,meta);const actions=document.createElement('div');actions.className='favorite-actions';const plan=document.createElement('button');plan.type='button';plan.className='details-btn';plan.textContent='📅 Planificar';plan.onclick=()=>planRecipe(recipe);const buy=document.createElement('button');buy.type='button';buy.className='details-btn';buy.textContent='🛒 Compra';buy.onclick=()=>{const count=addShoppingItems(missingItems(recipe));alert(count?count+' ingredientes añadidos a la compra.':'No hay ingredientes pendientes que añadir.')};const remove=document.createElement('button');remove.type='button';remove.className='details-btn';remove.textContent='Quitar';remove.onclick=()=>{favorites.splice(index,1);save();renderFavorites();refreshPlanOptions()};actions.append(plan,buy,remove);item.append(info,actions);$('favorites-list').append(item)});
+  favorites.forEach((recipe,index)=>{const item=document.createElement('div');item.className='favorite-item';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=recipe.name;const meta=document.createElement('small');meta.textContent=(recipe.time?recipe.time+' min · ':'')+(Array.isArray(recipe.method)?recipe.method.join(', '):recipe.method||'');info.append(title,meta);const actions=document.createElement('div');actions.className='favorite-actions';const view=document.createElement('button');view.type='button';view.className='recipe-action primary';view.textContent='📖 Ver receta';view.onclick=()=>showFavoriteRecipe(recipe);const plan=document.createElement('button');plan.type='button';plan.className='recipe-action';plan.textContent='📅 Planificar';plan.onclick=()=>planRecipe(recipe);const buy=document.createElement('button');buy.type='button';buy.className='recipe-action';buy.textContent='🛒 Compra';buy.onclick=()=>{const count=addShoppingItems(missingItems(recipe));alert(count?count+' ingredientes añadidos a la compra.':'No hay ingredientes pendientes que añadir.')};const remove=document.createElement('button');remove.type='button';remove.className='recipe-action';remove.textContent='Quitar';remove.onclick=()=>{favorites.splice(index,1);save();renderFavorites();refreshPlanOptions()};actions.append(view,plan,buy,remove);item.append(info,actions);$('favorites-list').append(item)});
  }
  document.addEventListener('entreFogones:recipeAction',event=>{const {action,recipe}=event.detail||{};if(!recipe)return;if(action==='favorite')saveFavorite(recipe);if(action==='shopping'){const count=addShoppingItems(missingItems(recipe));alert(count?count+' ingredientes añadidos a tu lista.':'No hay ingredientes pendientes que añadir.')}if(action==='plan')planRecipe(recipe)});
  renderShopping();renderPlans();renderFavorites();
