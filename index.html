@@ -51,6 +51,15 @@
 .tools-nav button{border:1px solid #dce4d4;background:#fffefa;color:#285943;border-radius:999px;padding:10px 16px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .tools-nav button.active{background:#285943;color:#fff}
 .tools-area{max-width:1180px;margin:0 auto;padding:24px 28px 60px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.favorites-panel{grid-column:1/-1}.favorites-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.favorite-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid light-dark(#e4e9dc,#3b493e);border-radius:13px;background:light-dark(#fbfcf8,#263129)}
+.favorite-item strong{display:block;font-size:13px;margin-bottom:4px}.favorite-item small{display:block;color:light-dark(#778173,#b5c0b3);font-size:11px;line-height:1.4}
+.favorite-actions,.recipe-actions,.plan-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px}
+.recipe-action{border:1px solid light-dark(#dce5d5,#465647);border-radius:10px;padding:8px 10px;background:light-dark(#f5f8f1,#2c392e);color:light-dark(#315d3b,#d9ebd2);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.recipe-action.primary{background:#285943;color:#fff;border-color:#285943}.favorite-empty{padding:15px;border:1px dashed light-dark(#d8ddcf,#435144);border-radius:12px;color:light-dark(#788077,#aeb8ae);font-size:12px}
+.plan-item .plan-actions{margin-top:8px}
+@media(max-width:760px){.favorites-list{grid-template-columns:1fr}.favorites-panel{grid-column:auto}}
+
 .tool-panel{background:light-dark(#fffefa,#202a23);border:1px solid light-dark(#e8e5da,#344137);border-radius:22px;padding:22px}
 .tool-panel h2{margin:0 0 8px;font-size:25px;letter-spacing:-.03em}.tool-panel p{color:#788077;font-size:13px;line-height:1.55}
 .shopping-form,.planner-form{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -115,6 +124,17 @@ document.addEventListener('DOMContentLoaded', function () {
     stepsSection.append(stepsList);
 
     card.append(header, meta, ingredientsSection, stepsSection);
+    const actions = makeElement('div', 'recipe-actions');
+    const favoriteButton = makeElement('button', 'recipe-action', '☆ Guardar favorita');
+    favoriteButton.type='button';
+    favoriteButton.onclick=()=>document.dispatchEvent(new CustomEvent('entreFogones:recipeAction',{detail:{action:'favorite',recipe:{name:recipe.title||'Receta',desc:recipe.description||'',time:recipe.timeMinutes||0,method:[recipe.method||''],ingredients:recipe.ingredients||[],extra:recipe.optionalExtras||[],steps:recipe.steps||[],tips:'',source:'ia'}}}));
+    const shoppingButton = makeElement('button', 'recipe-action', '🛒 Añadir lo que falta');
+    shoppingButton.type='button';
+    shoppingButton.onclick=()=>document.dispatchEvent(new CustomEvent('entreFogones:recipeAction',{detail:{action:'shopping',recipe:{name:recipe.title||'Receta',ingredients:recipe.ingredients||[],extra:recipe.optionalExtras||[],source:'ia'}}}));
+    const planButton = makeElement('button', 'recipe-action primary', '📅 Planificar');
+    planButton.type='button';
+    planButton.onclick=()=>document.dispatchEvent(new CustomEvent('entreFogones:recipeAction',{detail:{action:'plan',recipe:{name:recipe.title||'Receta',desc:recipe.description||'',time:recipe.timeMinutes||0,method:[recipe.method||''],ingredients:recipe.ingredients||[],extra:recipe.optionalExtras||[],steps:recipe.steps||[],tips:'',source:'ia'}}}));
+    actions.append(favoriteButton,shoppingButton,planButton);card.append(actions);
 
     if (Array.isArray(recipe.optionalExtras) && recipe.optionalExtras.length) {
       const extras = makeElement('section', 'ai-recipe-extras');
@@ -190,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <button type="button" class="active" data-tool="recipes">🍽️ Recetas</button>
 <button type="button" data-tool="shopping">🛒 Lista de la compra</button>
 <button type="button" data-tool="calendar">📅 Calendario</button>
+<button type="button" data-tool="favorites">⭐ Favoritas</button>
 </nav>
 <section class="tools-area" id="kitchen-tools">
 <div class="tool-panel" id="shopping-panel">
@@ -206,6 +227,9 @@ document.addEventListener('DOMContentLoaded', function () {
 <button class="tool-action" type="submit">Añadir al calendario</button>
 </form>
 <div class="plan-list" id="plan-list"></div>
+</div>
+<div class="tool-panel favorites-panel" id="favorites-panel">
+<h2>⭐ Mis recetas favoritas</h2><p>Guarda las recetas que te gustan para volver a prepararlas cuando quieras.</p><div class="favorites-list" id="favorites-list"></div>
 </div>
 </section>
 <main class="main"><aside class="panel"><h2>Tu despensa</h2><p class="muted">Marca lo que tienes. Puedes añadir ingredientes que no aparezcan.</p><div class="field-label">INGREDIENTES <span id="selected-count">0 seleccionados</span></div><div id="ingredient-grid" class="ingredient-grid"></div><div class="add-row"><input id="custom-ingredient" placeholder="Añadir ingrediente…" maxlength="30"><button id="add-ingredient" class="small-btn" aria-label="Añadir ingrediente">+</button></div>
@@ -233,10 +257,11 @@ const recipes=[
  {name:'Garbanzos salteados con tomate',emoji:'🫘',time:12,method:['sartén','microondas'],ingredients:['Garbanzos','Tomate','Cebolla'],extra:['Aceite de oliva','Pimentón','Sal'],cost:1,desc:'Barato, saciante y perfecto para aprovechar una lata de garbanzos.',steps:['Pica la cebolla y saltéala con un poco de aceite.','Añade el tomate y cocina unos minutos hasta que se forme una salsa rápida.','Incorpora los garbanzos escurridos, el pimentón y calienta bien.'],tips:'Los garbanzos cocidos de bote suelen ser una opción económica y práctica.'}
 ];
 const el=id=>document.getElementById(id);
-function renderIngredients(){const grid=el('ingredient-grid');grid.innerHTML='';ingredients.forEach(item=>{const b=document.createElement('button');b.className='ingredient'+(selected.has(item)?' selected':'');b.textContent=item;b.setAttribute('aria-pressed',selected.has(item));b.onclick=()=>{selected.has(item)?selected.delete(item):selected.add(item);renderIngredients()};grid.appendChild(b)});el('selected-count').textContent=selected.size+' seleccionados'}
+window.entreFogonesSelectedIngredients=[...selected];
+function renderIngredients(){const grid=el('ingredient-grid');grid.innerHTML='';ingredients.forEach(item=>{const b=document.createElement('button');b.className='ingredient'+(selected.has(item)?' selected':'');b.textContent=item;b.setAttribute('aria-pressed',selected.has(item));b.onclick=()=>{selected.has(item)?selected.delete(item):selected.add(item);renderIngredients()};grid.appendChild(b)});el('selected-count').textContent=selected.size+' seleccionados';window.entreFogonesSelectedIngredients=[...selected]}
 function recipeMatches(r){const methodOK=r.method.includes(selectedMethod);const timeOK=r.time<=selectedTime;const overlap=r.ingredients.filter(x=>selected.has(x)).length;return methodOK&&timeOK&&overlap>0}
-function renderRecipes(){let matches=recipes.filter(recipeMatches).sort((a,b)=>(a.cost||2)-(b.cost||2)||b.ingredients.filter(x=>selected.has(x)).length-a.ingredients.filter(x=>selected.has(x)).length||a.time-b.time);const list=el('recipe-list');list.innerHTML='';el('recipe-count').textContent=matches.length+' '+(matches.length===1?'IDEA':'IDEAS');el('result-subtitle').textContent=selected.size?`Con tus ingredientes, en ${selectedTime} min o menos · ${selectedMethod} · priorizando lo económico.`:'Marca algunos ingredientes para afinar las sugerencias.';if(!matches.length){list.innerHTML='<div class="empty"><b>¡Vamos a encontrar algo rico!</b>No veo una coincidencia exacta con esos filtros. Prueba a marcar más ingredientes, ampliar el tiempo o cambiar el método de cocción.</div>';return}matches.slice(0,5).forEach(r=>{const card=document.createElement('article');card.className='recipe-card';const visual=document.createElement('div');visual.className='recipe-visual';visual.textContent=r.emoji;const info=document.createElement('div');info.className='recipe-info';const tags=document.createElement('div');tags.className='recipe-topline';tags.innerHTML=`<span class="tag">${r.time} MIN</span><span class="tag">${r.method.map(m=>m==='freidora de aire'?'Freidora de aire':m==='sartén'?'Sartén':'Microondas').join(' / ')}</span><span class="tag">${(r.cost||2)===1?'€ Económica':'€€'}</span>`;const title=document.createElement('h3');title.textContent=r.name;const desc=document.createElement('p');desc.textContent=r.desc;const bottom=document.createElement('div');bottom.className='recipe-bottom';const meta=document.createElement('span');meta.className='meta';const owned=r.ingredients.filter(x=>selected.has(x));meta.textContent=`✓ ${owned.length}/${r.ingredients.length} ingredientes base`;const btn=document.createElement('button');btn.className='details-btn';btn.textContent='Ver receta →';btn.onclick=()=>openRecipe(r);bottom.append(meta,btn);info.append(tags,title,desc,bottom);card.append(visual,info);list.appendChild(card)})}
-function openRecipe(r){el('modal-title').textContent=r.name;el('modal-content').innerHTML='';const intro=document.createElement('p');intro.textContent=`⏱ ${r.time} minutos · Método recomendado: ${r.method.map(m=>m==='freidora de aire'?'freidora de aire':m).join(' o ')}.`;const h1=document.createElement('h3');h1.textContent='Ingredientes';const ul=document.createElement('ul');[...r.ingredients,...r.extra.map(x=>x+' (opcional o al gusto)')].forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li)});const h2=document.createElement('h3');h2.textContent='Paso a paso';const ol=document.createElement('ol');r.steps.forEach(x=>{const li=document.createElement('li');li.textContent=x;ol.appendChild(li)});const tip=document.createElement('p');tip.textContent='💡 Truco: '+r.tips;el('modal-content').append(intro,h1,ul,h2,ol,tip);el('modal-backdrop').classList.add('open')}
+function renderRecipes(){let matches=recipes.filter(recipeMatches).sort((a,b)=>(a.cost||2)-(b.cost||2)||b.ingredients.filter(x=>selected.has(x)).length-a.ingredients.filter(x=>selected.has(x)).length||a.time-b.time);const list=el('recipe-list');list.innerHTML='';el('recipe-count').textContent=matches.length+' '+(matches.length===1?'IDEA':'IDEAS');el('result-subtitle').textContent=selected.size?`Con tus ingredientes, en ${selectedTime} min o menos · ${selectedMethod} · priorizando lo económico.`:'Marca algunos ingredientes para afinar las sugerencias.';if(!matches.length){list.innerHTML='<div class="empty"><b>¡Vamos a encontrar algo rico!</b>No veo una coincidencia exacta con esos filtros. Prueba a marcar más ingredientes, ampliar el tiempo o cambiar el método de cocción.</div>';return}matches.slice(0,5).forEach(r=>{const card=document.createElement('article');card.className='recipe-card';const visual=document.createElement('div');visual.className='recipe-visual';visual.textContent=r.emoji;const info=document.createElement('div');info.className='recipe-info';const tags=document.createElement('div');tags.className='recipe-topline';tags.innerHTML=`<span class="tag">${r.time} MIN</span><span class="tag">${r.method.map(m=>m==='freidora de aire'?'Freidora de aire':m==='sartén'?'Sartén':'Microondas').join(' / ')}</span><span class="tag">${(r.cost||2)===1?'€ Económica':'€€'}</span>`;const title=document.createElement('h3');title.textContent=r.name;const desc=document.createElement('p');desc.textContent=r.desc;const bottom=document.createElement('div');bottom.className='recipe-bottom';const meta=document.createElement('span');meta.className='meta';const owned=r.ingredients.filter(x=>selected.has(x));meta.textContent=`✓ ${owned.length}/${r.ingredients.length} ingredientes base`;const btn=document.createElement('button');btn.className='details-btn';btn.textContent='Ver receta →';btn.onclick=()=>openRecipe(r);const fav=document.createElement('button');fav.className='details-btn';fav.type='button';fav.textContent='☆ Favorita';fav.onclick=()=>document.dispatchEvent(new CustomEvent('entreFogones:recipeAction',{detail:{action:'favorite',recipe:{...r,source:'catalogo'}}}));bottom.append(meta,btn,fav);info.append(tags,title,desc,bottom);card.append(visual,info);list.appendChild(card)})}
+function openRecipe(r){el('modal-title').textContent=r.name;el('modal-content').innerHTML='';const intro=document.createElement('p');intro.textContent=`⏱ ${r.time} minutos · Método recomendado: ${r.method.map(m=>m==='freidora de aire'?'freidora de aire':m).join(' o ')}.`;const h1=document.createElement('h3');h1.textContent='Ingredientes';const ul=document.createElement('ul');[...r.ingredients,...r.extra.map(x=>x+' (opcional o al gusto)')].forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li)});const h2=document.createElement('h3');h2.textContent='Paso a paso';const ol=document.createElement('ol');r.steps.forEach(x=>{const li=document.createElement('li');li.textContent=x;ol.appendChild(li)});const tip=document.createElement('p');tip.textContent='💡 Truco: '+r.tips;el('modal-content').append(intro,h1,ul,h2,ol,tip);const actions=document.createElement('div');actions.className='recipe-actions';const fav=document.createElement('button');fav.type='button';fav.className='recipe-action';fav.textContent='☆ Guardar favorita';fav.onclick=()=>document.dispatchEvent(new CustomEvent('entreFogones:recipeAction',{detail:{action:'favorite',recipe:{...r,source:'catalogo'}}}));const buy=document.createElement('button');buy.type='button';buy.className='recipe-action';buy.textContent='🛒 Añadir lo que falta';buy.onclick=()=>{const missing=r.ingredients.filter(x=>!selected.has(x));const count=window.entreFogonesAddShopping?window.entreFogonesAddShopping([...missing,...r.extra]):0;alert(count?count+' ingredientes añadidos a la compra.':'No hay ingredientes pendientes que añadir.')};const plan=document.createElement('button');plan.type='button';plan.className='recipe-action primary';plan.textContent='📅 Planificar';plan.onclick=()=>document.dispatchEvent(new CustomEvent('entreFogones:recipeAction',{detail:{action:'plan',recipe:{...r,source:'catalogo'}}}));actions.append(fav,buy,plan);el('modal-content').append(actions);el('modal-backdrop').classList.add('open')}
 function chooseTime(t){selectedTime=t;document.querySelectorAll('.time-btn').forEach(b=>b.classList.toggle('active',Number(b.dataset.time)===t))}
 function chooseMethod(m){selectedMethod=m;document.querySelectorAll('.method-btn').forEach(b=>b.classList.toggle('active',b.dataset.method===m))}
 document.querySelectorAll('.time-btn').forEach(b=>b.onclick=()=>chooseTime(Number(b.dataset.time)));document.querySelectorAll('.method-btn').forEach(b=>b.onclick=()=>chooseMethod(b.dataset.method));el('find-recipes').onclick=()=>{el('catalog-tab').click();renderRecipes()};
@@ -284,12 +309,22 @@ el('add-ingredient').onclick=addIngredient;el('custom-ingredient').addEventListe
  const recipeContainer=document.getElementById('recipe-list');
  if(recipeContainer){recipeObserver.observe(recipeContainer,{childList:true});applyRecipePhotos();}
  const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}};
- let shopping=read('ef-shopping',[]), plans=read('ef-plans',[]);
+ let shopping=read('ef-shopping',[]), plans=read('ef-plans',[]), favorites=read('ef-favorites',[]);
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const norm=v=>String(v||'').trim().toLocaleLowerCase('es-ES');
+ const unique=items=>[...new Map(items.filter(Boolean).map(x=>[norm(x),String(x).trim()])).values()];
  const $=id=>document.getElementById(id);
- function save(){localStorage.setItem('ef-shopping',JSON.stringify(shopping));localStorage.setItem('ef-plans',JSON.stringify(plans))}
+ function save(){localStorage.setItem('ef-shopping',JSON.stringify(shopping));localStorage.setItem('ef-plans',JSON.stringify(plans));localStorage.setItem('ef-favorites',JSON.stringify(favorites))}
+ function addShoppingItems(items){let added=0;unique(items).forEach(name=>{if(!shopping.some(x=>norm(x.name)===norm(name))){shopping.push({name,done:false});added++}});save();renderShopping();return added}
+ window.entreFogonesAddShopping=addShoppingItems;
+ function refreshPlanOptions(){const select=$('plan-recipe'),current=select.value;select.replaceChildren();[...new Set([...recipes.map(x=>x.name),...favorites.map(x=>x.name)])].forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;select.append(o)});if([...select.options].some(o=>norm(o.value)===norm(current)))select.value=current}
+ function planRecipe(recipe){const name=recipe.name||recipe.title||'Receta';if(![...$('plan-recipe').options].some(o=>norm(o.value)===norm(name))){const o=document.createElement('option');o.value=name;o.textContent=name;$('plan-recipe').append(o)}$('plan-date').value=today();$('plan-recipe').value=name;$('calendar-panel').scrollIntoView({behavior:'smooth',block:'center'});$('plan-date').focus({preventScroll:true})}
+ function saveFavorite(recipe){const name=recipe.name||recipe.title||'Receta';if(favorites.some(x=>norm(x.name)===norm(name))){alert('Esta receta ya está guardada en tus favoritas.');return}favorites.push({...recipe,name,source:recipe.source||'catalogo'});save();renderFavorites();refreshPlanOptions();alert('Receta guardada en tus favoritas.')}
+ function missingItems(recipe){if(recipe.source==='ia')return [...(recipe.extra||[])];const available=window.entreFogonesSelectedIngredients||[];return [...(recipe.ingredients||[]).filter(x=>!available.some(y=>norm(y)===norm(x))),...(recipe.extra||[])]}
  function renderShopping(){
   $('shopping-list').replaceChildren();
   shopping.forEach((item,i)=>{const li=document.createElement('li');li.className=item.done?'done':'';const check=document.createElement('input');check.type='checkbox';check.checked=item.done;check.onchange=()=>{shopping[i].done=check.checked;save();renderShopping()};const label=document.createElement('span');label.textContent=item.name;const del=document.createElement('button');del.type='button';del.textContent='×';del.setAttribute('aria-label','Eliminar '+item.name);del.onclick=()=>{shopping.splice(i,1);save();renderShopping()};li.append(check,label,del);$('shopping-list').append(li)})
+  const count=document.createElement('p');count.className='shopping-count';const pending=shopping.filter(x=>!x.done).length;count.textContent=shopping.length?pending+' pendientes · '+(shopping.length-pending)+' comprados':'Tu lista está vacía. Añade productos o ingredientes desde una receta.';$('shopping-list').prepend(count);
  }
  $('shopping-form').addEventListener('submit',e=>{e.preventDefault();const v=$('shopping-input').value.trim();if(!v)return;if(!shopping.some(x=>x.name.toLowerCase()===v.toLowerCase()))shopping.push({name:v,done:false});$('shopping-input').value='';save();renderShopping()});
  $('clear-shopping').onclick=()=>{if(confirm('¿Quieres vaciar toda la lista?')){shopping=[];save();renderShopping()}};
@@ -305,18 +340,23 @@ el('add-ingredient').onclick=addIngredient;el('custom-ingredient').addEventListe
    const status=document.createElement('button');status.type='button';status.className='details-btn status-btn';status.textContent=p.eaten?'✓ Ya comida · Deshacer':'Marcar como comida';
    status.setAttribute('aria-pressed',String(!!p.eaten));
    status.onclick=()=>{p.eaten=!p.eaten;save();renderPlans()};
+   const actions=document.createElement('div');actions.className='plan-actions';
+   const repeat=document.createElement('button');repeat.type='button';repeat.className='details-btn';repeat.textContent='↻ Volver a planificar';repeat.onclick=()=>{if(![...$('plan-recipe').options].some(o=>norm(o.value)===norm(p.recipe))){const o=document.createElement('option');o.value=p.recipe;o.textContent=p.recipe;$('plan-recipe').append(o)}$('plan-date').value=today();$('plan-meal').value=p.meal;$('plan-recipe').value=p.recipe;$('planner-form').scrollIntoView({behavior:'smooth',block:'center'});$('plan-date').focus({preventScroll:true})};
    const del=document.createElement('button');del.type='button';del.className='details-btn';del.textContent='Quitar';del.onclick=()=>{plans.splice(plans.indexOf(p),1);save();renderPlans()};
-   d.append(b,span,status,del);$('plan-list').append(d);
+   actions.append(repeat,del);d.append(b,span,status,actions);$('plan-list').append(d);
   })
  }
- const recipeNames=recipes.map(x=>x.name);
- $('plan-recipe').innerHTML='';
- const available=[...new Set(recipeNames)];
- available.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;$('plan-recipe').append(o)});
- $('plan-date').value=new Date().toISOString().slice(0,10);
- $('planner-form').addEventListener('submit',e=>{e.preventDefault();plans.push({date:$('plan-date').value,meal:$('plan-meal').value,recipe:$('plan-recipe').value,eaten:false});save();renderPlans()});
- document.querySelectorAll('.tools-nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tools-nav button').forEach(x=>x.classList.toggle('active',x===b));const target=b.dataset.tool;if(target==='shopping')$('shopping-panel').scrollIntoView({behavior:'smooth',block:'center'});else if(target==='calendar')$('calendar-panel').scrollIntoView({behavior:'smooth',block:'center'});else document.querySelector('.main').scrollIntoView({behavior:'smooth'})}));
- renderShopping();renderPlans();
+ refreshPlanOptions();
+ $('plan-date').value=today();
+ $('planner-form').addEventListener('submit',e=>{e.preventDefault();plans.push({date:$('plan-date').value,meal:$('plan-meal').value,recipe:$('plan-recipe').value,eaten:false});save();renderPlans();$('plan-date').value=today();alert('Comida añadida al calendario.')});
+ document.querySelectorAll('.tools-nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tools-nav button').forEach(x=>x.classList.toggle('active',x===b));const target=b.dataset.tool;if(target==='shopping')$('shopping-panel').scrollIntoView({behavior:'smooth',block:'center'});else if(target==='calendar')$('calendar-panel').scrollIntoView({behavior:'smooth',block:'center'});else if(target==='favorites')$('favorites-panel').scrollIntoView({behavior:'smooth',block:'center'});else document.querySelector('.main').scrollIntoView({behavior:'smooth'})}));
+ function renderFavorites(){
+  $('favorites-list').replaceChildren();
+  if(!favorites.length){const empty=document.createElement('div');empty.className='favorite-empty';empty.textContent='Todavía no has guardado recetas. Pulsa ☆ Guardar favorita en cualquier receta.';$('favorites-list').append(empty);return}
+  favorites.forEach((recipe,index)=>{const item=document.createElement('div');item.className='favorite-item';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=recipe.name;const meta=document.createElement('small');meta.textContent=(recipe.time?recipe.time+' min · ':'')+(recipe.method||[]).join(', ');info.append(title,meta);const actions=document.createElement('div');actions.className='favorite-actions';const plan=document.createElement('button');plan.type='button';plan.className='details-btn';plan.textContent='📅 Planificar';plan.onclick=()=>planRecipe(recipe);const buy=document.createElement('button');buy.type='button';buy.className='details-btn';buy.textContent='🛒 Compra';buy.onclick=()=>{const count=addShoppingItems(missingItems(recipe));alert(count?count+' ingredientes añadidos a la compra.':'No hay ingredientes pendientes que añadir.')};const remove=document.createElement('button');remove.type='button';remove.className='details-btn';remove.textContent='Quitar';remove.onclick=()=>{favorites.splice(index,1);save();renderFavorites();refreshPlanOptions()};actions.append(plan,buy,remove);item.append(info,actions);$('favorites-list').append(item)});
+ }
+ document.addEventListener('entreFogones:recipeAction',event=>{const {action,recipe}=event.detail||{};if(!recipe)return;if(action==='favorite')saveFavorite(recipe);if(action==='shopping'){const count=addShoppingItems(missingItems(recipe));alert(count?count+' ingredientes añadidos a tu lista.':'No hay ingredientes pendientes que añadir.')}if(action==='plan')planRecipe(recipe)});
+ renderShopping();renderPlans();renderFavorites();
 })();
 </script>
 </body></html>
